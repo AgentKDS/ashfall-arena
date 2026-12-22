@@ -145,9 +145,10 @@ canvas#c{position:fixed;inset:0;width:100vw;height:100vh;display:block}
 #anthem{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(520px,90%);text-align:center;background:rgba(5,6,12,.82);border:1px solid rgba(224,176,74,.5);padding:16px 20px;display:none}
 #anthem h3{margin:0 0 8px;color:var(--gold);letter-spacing:.3em;font-weight:400;text-transform:uppercase;font-size:14px}
 #anthem div{font-size:15px;line-height:1.6}
-#onl .mg{max-height:min(150px,18vh)}#onl .qg{justify-content:center;max-height:min(110px,14vh)}
+#onl .mg,#onl .nm-act{position:sticky;bottom:-22px;background:#0e080c;padding:8px 0 4px;z-index:2}
+#onl .mg,#onl #lmg{max-height:none;overflow:visible;grid-template-columns:repeat(4,1fr)}#onl .mc i{height:28px}#onl .mc b{font-size:11px;padding:4px}#onl .qg{justify-content:center;max-height:none;overflow:visible}
 #onl{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(5,3,6,.82)}
-.onc{width:min(560px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1a0f16,#0e080c);border:1px solid #e0b04a;border-radius:10px;padding:22px 24px;color:#e9dfc7;font-family:Georgia,serif;box-shadow:0 0 40px rgba(224,176,74,.25);text-align:center}
+.onc{width:min(640px,94vw);max-height:94vh;overflow:auto;background:linear-gradient(180deg,#1a0f16,#0e080c);border:1px solid #e0b04a;border-radius:10px;padding:22px 24px;color:#e9dfc7;font-family:Georgia,serif;box-shadow:0 0 40px rgba(224,176,74,.25);text-align:center}
 .onc h2{margin:0 0 8px;letter-spacing:.2em;text-transform:uppercase;color:#e0b04a;font-size:18px}
 .onc input{width:100%;box-sizing:border-box;margin:8px 0;padding:10px;background:#0b0608;border:1px solid #5a4630;border-radius:6px;color:#fff;font:600 16px Georgia,serif;text-align:center}
 .onj{display:flex;gap:8px;align-items:center;margin:8px 0}.onj input{margin:0;letter-spacing:.3em;text-transform:uppercase}
@@ -3283,8 +3284,8 @@ function lobbyHTML(){
     (host?
       '<div class="onr"><span class="qc'+(NET.mode==='coop'?' on':'')+'" id="mcoop">Co-op vs bots</span><span class="qc'+(NET.mode==='ffa'?' on':'')+'" id="mffa">Free-for-all</span></div>'+
       '<div class="onr"><span class="qc'+(NET.bots?' on':'')+'" id="mbots">Bots fill the arena</span><span class="qc'+(!NET.bots?' on':'')+'" id="mnob">Players only</span></div>'+
-      '<p class="ons small" style="margin:10px 0 4px">ARENA</p><div class="mg" id="mg">'+lobMapCards()+'</div><p class="ons small" id="mdesc" style="margin:4px 0">'+(pickMap<0?'a random arena each game':MAPS[pickMap].d)+'</p>'+
-      '<p class="ons small" style="margin:8px 0 4px">QUARTER QUELL</p><div class="qg" id="qg">'+lobQChips()+'</div><p class="ons small" id="qdesc" style="margin:4px 0">'+((lobQOpts().find(o=>o[0]===pickQuell)||[0,0,''])[2])+'</p>'+
+      '<p class="ons small" style="margin:10px 0 4px">ARENA</p><div class="mg" id="lmg">'+lobMapCards()+'</div><p class="ons small" id="lmdesc" style="margin:4px 0">'+(pickMap<0?'a random arena each game':MAPS[pickMap].d)+'</p>'+
+      '<p class="ons small" style="margin:8px 0 4px">QUARTER QUELL</p><div class="qg" id="lqg">'+lobQChips()+'</div><p class="ons small" id="lqdesc" style="margin:4px 0">'+((lobQOpts().find(o=>o[0]===pickQuell)||[0,0,''])[2])+'</p>'+
       '<p class="ons small">'+(NET.mode==='coop'?'Everyone is on one team and can win together.':'Everyone fights everyone.')+'</p>'+
       '<div class="nm-act"><button class="tb prim" id="onstart"><i></i>Start the games</button><button class="tb" id="onleave"><i></i>Cancel</button></div>':
       '<div class="nm-act"><button class="tb" id="onleave"><i></i>Leave</button></div>');
@@ -3297,8 +3298,8 @@ function lobbyDraw(){
     $('mffa').onclick=()=>{NET.mode='ffa';lobbyBroadcast();lobbyDraw()};
     $('mbots').onclick=()=>{NET.bots=true;lobbyBroadcast();lobbyDraw()};
     $('mnob').onclick=()=>{NET.bots=false;lobbyBroadcast();lobbyDraw()};
-    $('mg').onclick=e=>{const c=e.target.closest('.mc');if(!c)return;pickMap=+c.dataset.m;$('mg').querySelectorAll('.mc').forEach(x=>x.classList.toggle('on',x===c));$('mdesc').textContent=pickMap<0?'a random arena each game':MAPS[pickMap].d};
-    $('qg').onclick=e=>{const c=e.target.closest('.qc');if(!c)return;pickQuell=c.dataset.q;$('qg').querySelectorAll('.qc').forEach(x=>x.classList.toggle('on',x===c));$('qdesc').textContent=(lobQOpts().find(o=>o[0]===pickQuell)||[0,0,''])[2]};
+    $('lmg').onclick=e=>{const c=e.target.closest('.mc');if(!c)return;pickMap=+c.dataset.m;$('lmg').querySelectorAll('.mc').forEach(x=>x.classList.toggle('on',x===c));$('lmdesc').textContent=pickMap<0?'a random arena each game':MAPS[pickMap].d};
+    $('lqg').onclick=e=>{const c=e.target.closest('.qc');if(!c)return;pickQuell=c.dataset.q;$('lqg').querySelectorAll('.qc').forEach(x=>x.classList.toggle('on',x===c));$('lqdesc').textContent=(lobQOpts().find(o=>o[0]===pickQuell)||[0,0,''])[2]};
     $('onstart').onclick=()=>hostBegin();
   }
 }
