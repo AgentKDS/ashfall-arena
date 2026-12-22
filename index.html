@@ -229,7 +229,8 @@ const ITEMS={
   salve:{n:'Healing salve',stack:1,food:{hp:9,cure:1}},
   berry:{n:'Red berries',stack:1,food:{hunger:3}},
   root:{n:'Katniss root',stack:1,food:{hunger:5,thirst:1}},
-  nightlock:{n:'Dark berries',stack:1,food:{hunger:3,poison:1}}
+  nightlock:{n:'Dark berries',stack:1,food:{hunger:3,poison:1}},
+  nlpouch:{n:'Nightlock pouch [hold E with your ally]',food:{finale:1}}
 };
 const wscore=t=>{const i=ITEMS[t];return i.dmg*i.spd*(1+(i.reach-3)*.15)+(i.sweep>2?.6:0)};
 const NAMES=['Ember','Thorne','Wren','Juno','Kestrel','Marlow','Sable','Quill','Rook','Fenn','Lark','Dax','Mira','Tamsin','Bram','Isolde','Corvin','Petra','Zeke','Nova','Hale','Odette','Rune','Calla','Dorian','Elowen','Finch','Garrick','Hollis','Ivo','Jessa','Kellan','Lyra','Maddox','Nell','Orin','Pia','Quinn','Rafe','Sorrel','Tobin','Una','Vesper','Wick','Xan','Yara','Zane','Ansel','Briar','Cass','Dune','Egan'];
@@ -421,7 +422,7 @@ function applyRes(){renderer.setPixelRatio(Math.min(devicePixelRatio||1,2)*SET.r
 applyRes();
 
 /* ---------- state ---------- */
-let curRem=null,NB=()=>{},ITEMID=0,MUTTID=0;const NET={role:'off'};let NETG=null;
+let curRem=null,NB=()=>{},ITEMID=0,MUTTID=0,finaleDone=false;const NET={role:'off'};let NETG=null;
 let state='title',paused=false,lockWorks=false,noLock=false;
 let groundMesh=null,flats=[];
 let tribs=[],player=null,items=[],bushes=[],ponds=[],obst=[],arrows=[],parts=[],worldObjs=[],stormMesh=null,treeList=[];
@@ -806,7 +807,7 @@ function itemMesh(type){
     const c=M(new THREE.CylinderGeometry(.13,.13,.03,10),L(0xdddddd));c.position.y=.14;g.add(c);
   }else if(type==='root'){
     for(let i=0;i<3;i++){const r=M(new THREE.SphereGeometry(.09,8,6),L(0xe8dcc0));r.scale.set(1.3,.8,1);r.position.set(i*.13-.13,.09,(i%2)*.08);g.add(r)}
-  }else if(type==='berry'||type==='nightlock'){
+  }else if(type==='berry'||type==='nightlock'||type==='nlpouch'){
     const c=type==='berry'?0xc0392b:0x2d2060;
     for(let i=0;i<5;i++){const a=M(new THREE.SphereGeometry(.07,6,5),L(c));a.position.set(rnd(-.1,.1),.08+rnd(0,.08),rnd(-.1,.1));g.add(a)}
   }
@@ -932,7 +933,7 @@ function drawIcon(cv2,type){
   else if(type==='meat'){rc(3,5,8,6,'#9a5a30');rc(11,8,4,2,'#e8e0cc')}
   else if(type==='stew'){rc(3,8,10,5,'#5a4030');rc(4,7,8,2,'#a0602a')}
   else if(type==='salve'){rc(4,8,8,5,'#3c8a58');rc(4,6,8,2,'#ddd');rc(7,9,2,3,'#fff')}
-  else if(type==='berry'||type==='nightlock'){const c=type==='berry'?'#c0392b':'#2d2060';[[5,6],[9,5],[7,9],[11,9],[4,10]].forEach(p=>rc(p[0],p[1],3,3,c))}
+  else if(type==='berry'||type==='nightlock'||type==='nlpouch'){const c=type==='berry'?'#c0392b':'#2d2060';[[5,6],[9,5],[7,9],[11,9],[4,10]].forEach(p=>rc(p[0],p[1],3,3,c))}
 }
 function buildHotbar(){
   const h=$('hot');h.innerHTML='';
@@ -1129,7 +1130,7 @@ function newGame(seed,S){
   else{wantMap=pickMap;QQ=chooseQuell()}
   build(seed);
   for(const t of tribs)if(t.mesh)scene.remove(t.mesh);
-  tribs=[];houses=[];fort=null;sky0=0;sleepT=0;aiHT=0;
+  finaleDone=false;tribs=[];houses=[];fort=null;sky0=0;sleepT=0;aiHT=0;
   if(S){
     for(const s of S.tribs){
       const t=mkTribe(s.i,s.isP);
@@ -1823,8 +1824,23 @@ function raftTick(dt){
 }
 
 /* ---------- consumption ---------- */
+function finaleAlly(t){const o=tribs.find(x=>x.alive&&x!==t);return o&&tribs.filter(x=>x.alive).length===2&&o.team===2&&Math.hypot(o.x-t.x,o.z-t.z)<9?o:null}
+function nightlockEnding(t,o){
+  if(state!=='play')return;state='winning';
+  say('You and '+o.name+' lift the nightlock together...',4);
+  cvs.style.filter='saturate(.4) brightness(.8)';
+  setTimeout(()=>{
+    try{document.exitPointerLock()}catch(e){}
+    cvs.style.filter='';state='over';clearSave();
+    const m=Math.floor(gt/60),s=Math.floor(gt%60);
+    if(!best||1<best){best=1;try{localStorage.setItem('ashfall3d-best',1)}catch(e){}}
+    showCard('<h2>The Capitol is not happy</h2><h1>Two Victors</h1><p>You and '+esc(o.name)+' held the nightlock together, and the Gamemakers had no choice. Both of you win.</p><p>Kills <b style="color:#e0b04a">'+player.kills+'</b> · Survived <b style="color:#e0b04a">'+m+':'+(s<10?'0':'')+s+'</b></p><button id="again">Play again</button>');
+    $('again').onclick=()=>{newGame();lockMouse()};
+  },3200);
+}
 function consume(t,type){
   const fd=ITEMS[type].food;if(!fd)return;
+  if(fd.finale){const o=finaleAlly(t);if(o)nightlockEnding(t,o);return}
   if(fd.hunger)t.hunger=Math.min(20,t.hunger+fd.hunger);
   if(fd.thirst)t.thirst=Math.min(20,t.thirst+fd.thirst);
   if(fd.hp)t.hp=Math.min(20,t.hp+fd.hp);
@@ -2097,7 +2113,7 @@ function control(t,dt){
       }
       // E: hold to eat or drink the selected item
       if(def.food&&keys.e){
-        const fd=def.food,need=(fd.hunger&&t.hunger<20)||(fd.thirst&&t.thirst<20)||(fd.hp&&t.hp<20)||(fd.cure&&(t.venom>0||t.poison>0||t.burn>0))||fd.poison;
+        const fd=def.food,need=(fd.hunger&&t.hunger<20)||(fd.thirst&&t.thirst<20)||(fd.hp&&t.hp<20)||(fd.cure&&(t.venom>0||t.poison>0||t.burn>0))||fd.poison||(fd.finale&&!NETG&&finaleAlly(t));
         if(need){eatingNow=true;eatT+=dt;if(Math.random()<dt*8)sfx('eat');if(eatT>=1.4){consume(t,ty);takeOne(sel);eatT=0;sfx('pick');showName()}}
       }
       if(!eatingNow)eatT=0;
@@ -2294,6 +2310,7 @@ function update(dt){
     bookTick(dt);commandTick(dt);furnTick(dt);furnLights(tm);sleepTick(dt);aiHouseTick(dt);allyT+=dt;if(allyT>=1){allyT=0;allianceTick()}
     if(state==='play'){
       const al=tribs.filter(t=>t.alive);
+      if(!NETG&&!finaleDone&&al.length===2&&player.alive&&al.includes(player)){const o=al.find(t=>t!==player);if(o&&o.team===2){finaleDone=true;spawnItem(player.x+1.5,player.z+1.5,'nlpouch',1,2);say('Only you and '+o.name+' remain. A pouch of nightlock drops beside you! Hold E on it together.',6);log('The Gamemakers: only one victor... unless you choose otherwise.','#ff9a7a')}}
       if(NETG){netCheckOver(al)}
       else if(al.length<=1){state='winning';setTimeout(()=>showOver(true,al[0]),1500)}
     }
